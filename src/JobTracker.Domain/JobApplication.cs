@@ -11,5 +11,5 @@ public class JobApplication
     public DateTime ApplicationDeadline { get; set; }
     public decimal Salary { get; set; }
     public ApplicationStatus Status { get; set; }
-    public required Company Company { get; set; }
+    public Company Company { get; set; } = null!;
 }
