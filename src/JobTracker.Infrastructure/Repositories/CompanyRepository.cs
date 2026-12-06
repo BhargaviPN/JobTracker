@@ -1,0 +1,20 @@
+﻿using JobTracker.Application.Interfaces;
+using JobTracker.Domain;
+using JobTracker.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+
+namespace JobTracker.Infrastructure.Repositories;
+
+public class CompanyRepository : ICompanyRepository
+{
+    private readonly AppDbContext _context;
+    public CompanyRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+    public async Task<Company?> GetByIdAsync(int id)
+    {
+        return await _context.Companies.FirstOrDefaultAsync(c => c.Id == id);
+    }
+}

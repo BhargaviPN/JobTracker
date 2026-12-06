@@ -3,9 +3,13 @@ using Microsoft.EntityFrameworkCore;
 using JobTracker.Application.Interfaces;
 using JobTracker.Infrastructure.Repositories;
 using JobTracker.Application.Services;
+using JobTracker.Application.DTOs;
+using JobTracker.Api.Exceptions;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
@@ -13,9 +17,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<
     IJobApplicationRepository,
     JobApplicationRepository>();
+builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 
 builder.Services.AddScoped<JobApplicationService>();
 var app = builder.Build();
+app.UseExceptionHandler();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -23,29 +29,36 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
-var summaries = new[]
+app.MapPost("/jobapplications", async (CreateJobApplicationRequest request, JobApplicationService service) =>
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+    var id = await service.CreateAsync(request);
+    return Results.Created($"/jobapplications/{id}", new { Id = id, Message = "Job application created successfully." });
+});
 
-app.MapGet("/weatherforecast", () =>
+app.MapGet("/jobapplications", async (JobApplicationService service) =>
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    var jobApplications = await service.GetAllAsync();
+    return Results.Ok(jobApplications);
+});
+app.MapGet("/jobapplications/{id:int}", async (int id, JobApplicationService service) =>
+{
+    var jobApplication = await service.GetByIdAsync(id);
+    if (jobApplication == null)
+    {
+        return Results.NotFound(new { Message = $"Job application with ID {id} not found." });
+    }
+    return Results.Ok(jobApplication);
+});
+
+
+app.MapPut("/jobapplications/{id:int}", async (
+int id,UpdateJobApplicationRequest request,JobApplicationService service) =>
+{
+    await service.UpdateAsync(id, request);
+    return Results.NoContent();
+});
+
 
 app.Run();
 
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
+
