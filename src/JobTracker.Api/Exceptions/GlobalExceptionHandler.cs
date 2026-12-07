@@ -15,6 +15,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         }
         
 
+
         if(exception is JobApplicationNotFoundException)
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;

@@ -17,4 +17,23 @@ public class CompanyRepository : ICompanyRepository
     {
         return await _context.Companies.FirstOrDefaultAsync(c => c.Id == id);
     }
+    public async Task AddAsync(Company company)
+    {
+        await _context.Companies.AddAsync(company);
+        await _context.SaveChangesAsync();
+    }
+    public async Task<List<Company>> GetAllAsync()
+    {
+        return await _context.Companies.ToListAsync();
+    }
+    public async Task UpdateAsync(Company company)
+    {
+        _context.Companies.Update(company);
+        await _context.SaveChangesAsync();
+    }
+    public async Task DeleteAsync(Company company)
+    {
+        _context.Companies.Remove(company);
+        await _context.SaveChangesAsync();
+    }
 }

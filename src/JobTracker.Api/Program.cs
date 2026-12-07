@@ -20,6 +20,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 
 builder.Services.AddScoped<JobApplicationService>();
+builder.Services.AddScoped<CompanyService>();
 var app = builder.Build();
 app.UseExceptionHandler();
 // Configure the HTTP request pipeline.
@@ -58,6 +59,41 @@ int id,UpdateJobApplicationRequest request,JobApplicationService service) =>
     return Results.NoContent();
 });
 
+app.MapDelete("/jobapplications/{id:int}", async (int id, JobApplicationService service) =>
+{
+    await service.DeleteAsync(id);
+    return Results.NoContent();
+});
+
+app.MapGet("/companies", async (CompanyService service) =>
+{
+    var companies = await service.GetAllAsync();
+    return Results.Ok(companies);
+});
+
+app.MapGet("/companies/{id:int}", async (int id, CompanyService service) =>
+{
+    var company = await service.GetByIdAsync(id);
+    return Results.Ok(company);
+});
+
+ app.MapPost("/companies", async (CreateCompanyRequest request, CompanyService service) =>
+ {
+ var id = await service.CreateAsync(request);
+ return Results.Created($"/companies/{id}", new { Id = id, Message = "Company created successfully." });
+ });
+
+app.MapPut("/companies/{id:int}", async (int id, UpdateCompanyRequest request, CompanyService service) =>
+{
+    await service.UpdateAsync(id, request);
+    return Results.NoContent();
+});
+
+app.MapDelete("/companies/{id:int}", async (int id, CompanyService service) =>
+{
+    await service.DeleteAsync(id);
+    return Results.NoContent();
+});
 
 app.Run();
 

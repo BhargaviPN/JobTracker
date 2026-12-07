@@ -32,4 +32,9 @@ public class JobApplicationRepository : IJobApplicationRepository
         _context.JobApplications.Update(jobApplication);
         await _context.SaveChangesAsync();
     }
+    public async Task DeleteAsync(JobApplication jobApplication)
+    {
+        _context.JobApplications.Remove(jobApplication);
+        await _context.SaveChangesAsync();
+    }
 }

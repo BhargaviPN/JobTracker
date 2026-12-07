@@ -100,5 +100,14 @@ public class JobApplicationService
         jobApplication.Status = request.Status;
         await _jobApplicationRepository.UpdateAsync(jobApplication);
     }
+    public async Task DeleteAsync(int id)
+    {
+        var jobApplication = await _jobApplicationRepository.GetByIdAsync(id);
+        if (jobApplication == null)
+        {
+            throw new JobApplicationNotFoundException(id);
+        }
+        await _jobApplicationRepository.DeleteAsync(jobApplication);
+    }
 
 }
