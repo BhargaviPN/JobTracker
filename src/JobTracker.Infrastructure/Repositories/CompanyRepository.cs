@@ -20,20 +20,19 @@ public class CompanyRepository : ICompanyRepository
     public async Task AddAsync(Company company)
     {
         await _context.Companies.AddAsync(company);
-        await _context.SaveChangesAsync();
     }
     public async Task<List<Company>> GetAllAsync()
     {
         return await _context.Companies.ToListAsync();
     }
-    public async Task UpdateAsync(Company company)
+    public Task UpdateAsync(Company company)
     {
         _context.Companies.Update(company);
-        await _context.SaveChangesAsync();
+        return Task.CompletedTask;
     }
-    public async Task DeleteAsync(Company company)
+    public Task DeleteAsync(Company company)
     {
         _context.Companies.Remove(company);
-        await _context.SaveChangesAsync();
+        return Task.CompletedTask;
     }
 }

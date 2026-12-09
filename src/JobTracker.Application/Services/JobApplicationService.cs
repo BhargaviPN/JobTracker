@@ -9,10 +9,17 @@ public class JobApplicationService
 {
     private readonly IJobApplicationRepository _jobApplicationRepository;
     private readonly ICompanyRepository _companyRepository;
-    public JobApplicationService(IJobApplicationRepository jobApplicationRepository, ICompanyRepository companyRepository)
+    private readonly IStatusHistoryRepository _statusHistoryRepository;
+    private readonly IUnitOfWork _unitOfWork;
+    public JobApplicationService(IJobApplicationRepository jobApplicationRepository, 
+        ICompanyRepository companyRepository, 
+        IStatusHistoryRepository statusHistoryRepository,
+        IUnitOfWork unitOfWork)
     {
         _jobApplicationRepository = jobApplicationRepository;
         _companyRepository = companyRepository;
+        _statusHistoryRepository = statusHistoryRepository;
+        _unitOfWork = unitOfWork;
     }
     public async Task<int> CreateAsync(CreateJobApplicationRequest request) {
         var company = await _companyRepository.GetByIdAsync(request.CompanyId);
@@ -33,6 +40,7 @@ public class JobApplicationService
             Status = ApplicationStatus.Applied
         };
         await _jobApplicationRepository.AddAsync(jobApplication);
+        await _unitOfWork.SaveChangesAsync();
         return jobApplication.Id;
 
     }
@@ -88,17 +96,36 @@ public class JobApplicationService
         {
             throw new CompanyNotFoundException(request.CompanyId);
         }
+        try
+        {
+            await _unitOfWork.BeginTransactionAsync();
+            jobApplication.CompanyId = request.CompanyId;
+            jobApplication.Company = company;
+            jobApplication.JobTitle = request.JobTitle;
+            jobApplication.Location = request.Location;
+            jobApplication.PostedDate = request.PostedDate;
+            jobApplication.AppliedDate = request.AppliedDate;
+            jobApplication.ApplicationDeadline = request.ApplicationDeadline;
+            jobApplication.Salary = request.Salary;
+            var previousStatus = jobApplication.Status;
+            var statusChanged = previousStatus != request.Status;
 
-        jobApplication.CompanyId = request.CompanyId;
-        jobApplication.Company = company;
-        jobApplication.JobTitle = request.JobTitle;
-        jobApplication.Location = request.Location;
-        jobApplication.PostedDate = request.PostedDate;
-        jobApplication.AppliedDate = request.AppliedDate;
-        jobApplication.ApplicationDeadline = request.ApplicationDeadline;
-        jobApplication.Salary = request.Salary;
-        jobApplication.Status = request.Status;
-        await _jobApplicationRepository.UpdateAsync(jobApplication);
+            jobApplication.Status = request.Status;
+
+            if (statusChanged)
+            {
+                AddStatusHistory(id, previousStatus, request.Status);
+            }
+
+            await _jobApplicationRepository.UpdateAsync(jobApplication);
+            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.CommitAsync();
+        }
+        catch
+        {
+            await _unitOfWork.RollbackAsync();
+            throw;
+        }
     }
     public async Task DeleteAsync(int id)
     {
@@ -108,6 +135,24 @@ public class JobApplicationService
             throw new JobApplicationNotFoundException(id);
         }
         await _jobApplicationRepository.DeleteAsync(jobApplication);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    private void AddStatusHistory(
+    int jobApplicationId,
+    ApplicationStatus previousStatus,
+    ApplicationStatus newStatus)
+    {
+        StatusHistory statusHistory = new StatusHistory
+        {
+            JobApplicationId = jobApplicationId,
+            PreviousStatus = previousStatus,
+            NewStatus = newStatus,
+            ChangedAt = DateTime.UtcNow
+        };
+
+        _statusHistoryRepository.AddStatusHistory(statusHistory);
+
     }
 
 }

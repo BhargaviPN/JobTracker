@@ -8,9 +8,11 @@ namespace JobTracker.Application.Services;
 public class CompanyService
 {
     private readonly ICompanyRepository _companyRepository;
-    public CompanyService(ICompanyRepository companyRepository)
+    private readonly IUnitOfWork _unitOfWork;
+    public CompanyService(ICompanyRepository companyRepository, IUnitOfWork unitOfWork)
     {
         _companyRepository = companyRepository;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<CompanyResponse> GetByIdAsync(int id)
@@ -49,6 +51,7 @@ public class CompanyService
             Location = request.Location
         };
         await _companyRepository.AddAsync(company);
+        await _unitOfWork.SaveChangesAsync();
         return company.Id;
     }
 
@@ -62,6 +65,7 @@ public class CompanyService
         company.Name = request.Name;
         company.Location = request.Location;
         await _companyRepository.UpdateAsync(company);
+        await _unitOfWork.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(int id)
@@ -72,5 +76,6 @@ public class CompanyService
             throw new CompanyNotFoundException(id);
         }
         await _companyRepository.DeleteAsync(company);
+        await _unitOfWork.SaveChangesAsync();
     }
 }

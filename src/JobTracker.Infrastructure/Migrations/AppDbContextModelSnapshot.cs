@@ -17,7 +17,7 @@ namespace JobTracker.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -160,7 +160,10 @@ namespace JobTracker.Infrastructure.Migrations
                     b.Property<int>("JobApplicationId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Status")
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PreviousStatus")
                         .HasColumnType("int");
 
                     b.HasKey("Id");

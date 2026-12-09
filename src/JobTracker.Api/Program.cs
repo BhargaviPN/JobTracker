@@ -5,7 +5,13 @@ using JobTracker.Infrastructure.Repositories;
 using JobTracker.Application.Services;
 using JobTracker.Application.DTOs;
 using JobTracker.Api.Exceptions;
+using JobTracker.Infrastructure.UnitOfWork;
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(
+        new System.Text.Json.Serialization.JsonStringEnumConverter());
+});
 
 // Add services to the container.
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -18,6 +24,8 @@ builder.Services.AddScoped<
     IJobApplicationRepository,
     JobApplicationRepository>();
 builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
+builder.Services.AddScoped<IStatusHistoryRepository, StatusHistoryRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddScoped<JobApplicationService>();
 builder.Services.AddScoped<CompanyService>();
