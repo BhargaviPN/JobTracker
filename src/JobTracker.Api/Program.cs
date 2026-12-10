@@ -103,6 +103,12 @@ app.MapDelete("/companies/{id:int}", async (int id, CompanyService service) =>
     return Results.NoContent();
 });
 
+app.MapGet("/jobapplications/{id:int}/statushistory", async (int id, JobApplicationService service) =>
+{
+    var statusHistory = await service.GetStatusHistoryByJobIdAsync(id);
+    return Results.Ok(statusHistory);
+});
+
 app.Run();
 
 

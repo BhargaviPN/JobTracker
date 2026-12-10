@@ -138,6 +138,26 @@ public class JobApplicationService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    public async Task<IEnumerable<StatusHistoryResponse>> GetStatusHistoryByJobIdAsync(int jobId)
+    {
+        var jobApplication = await _jobApplicationRepository.GetByIdAsync(jobId);
+        if (jobApplication == null)
+        {
+            throw new JobApplicationNotFoundException(jobId);
+        }
+       
+        var histories = await _statusHistoryRepository.GetStatusHistoryByJobIdAsync(jobId);
+        var response = histories.Select(h => new StatusHistoryResponse
+        {
+            
+            JobApplicationId = h.JobApplicationId,
+            PreviousStatus = h.PreviousStatus.ToString(),
+            NewStatus = h.NewStatus.ToString(),
+            ChangedAt = h.ChangedAt
+        }).ToList();
+        return response;
+    }
+
     private void AddStatusHistory(
     int jobApplicationId,
     ApplicationStatus previousStatus,
