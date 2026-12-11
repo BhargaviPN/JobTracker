@@ -27,10 +27,12 @@ builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 builder.Services.AddScoped<IStatusHistoryRepository, StatusHistoryRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IInterviewRepository, InterviewRepository>();
+builder.Services.AddScoped<IReminderRepository, ReminderRepository>();
 
 builder.Services.AddScoped<JobApplicationService>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<InterviewService>();
+builder.Services.AddScoped<ReminderService>();
 var app = builder.Build();
 app.UseExceptionHandler();
 // Configure the HTTP request pipeline.
@@ -65,7 +67,7 @@ app.MapGet("/jobapplications/{id:int}", async (int id, JobApplicationService ser
 
 
 app.MapPut("/jobapplications/{id:int}", async (
-int id,UpdateJobApplicationRequest request,JobApplicationService service) =>
+int id, UpdateJobApplicationRequest request, JobApplicationService service) =>
 {
     await service.UpdateAsync(id, request);
     return Results.NoContent();
@@ -91,11 +93,11 @@ app.MapGet("/companies/{id:int}", async (int id, CompanyService service) =>
     return Results.Ok(company);
 });
 
- app.MapPost("/companies", async (CreateCompanyRequest request, CompanyService service) =>
- {
- var id = await service.CreateAsync(request);
- return Results.Created($"/companies/{id}", new { Id = id, Message = "Company created successfully." });
- });
+app.MapPost("/companies", async (CreateCompanyRequest request, CompanyService service) =>
+{
+    var id = await service.CreateAsync(request);
+    return Results.Created($"/companies/{id}", new { Id = id, Message = "Company created successfully." });
+});
 
 app.MapPut("/companies/{id:int}", async (int id, UpdateCompanyRequest request, CompanyService service) =>
 {
@@ -148,9 +150,46 @@ app.MapGet("/jobapplications/{id:int}/interviews", async (int id, InterviewServi
 });
 app.MapPut("/interviews/{id:int}", async (int id, UpdateInterviewRequest request, InterviewService service) =>
 {
-    await service.UpdateInterviewAsync(id,request);
+    await service.UpdateInterviewAsync(id, request);
     return Results.NoContent();
 });
+
+// Reminder Endpoints
+app.MapPost("/reminders", async (CreateReminderRequest request, ReminderService service) =>
+{
+    var id = await service.CreateReminderAsync(request);
+    return Results.Created($"/reminders/{id}", new { Id = id, Message = "Reminder created successfully." });
+});
+app.MapGet("/reminders/{id:int}", async (int id, ReminderService service) =>
+{
+    var reminder = await service.GetReminderByIdAsync(id);
+    if (reminder == null)
+    {
+        return Results.NotFound(new { Message = $"Reminder with ID {id} not found." });
+    }
+    return Results.Ok(reminder);
+});
+app.MapGet("/reminders", async (ReminderService service) =>
+{
+    var reminders = await service.GetAllRemindersAsync();
+    return Results.Ok(reminders);
+});
+app.MapDelete("/reminders/{id:int}", async (int id, ReminderService service) =>
+{
+    await service.DeleteReminderAsync(id);
+    return Results.NoContent();
+});
+app.MapPut("/reminders/{id:int}", async (int id, UpdateReminderRequest request, ReminderService service) =>
+{
+    await service.UpdateReminderAsync(id, request);
+    return Results.NoContent();
+});
+app.MapGet("/jobapplications/{id:int}/reminders", async (int id, ReminderService service) =>
+{
+    var reminders = await service.GetRemindersByJobApplicationIdAsync(id);
+    return Results.Ok(reminders);
+});
+
 app.Run();
 
 
