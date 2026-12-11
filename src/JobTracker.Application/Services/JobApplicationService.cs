@@ -116,8 +116,6 @@ public class JobApplicationService
             {
                 AddStatusHistory(id, previousStatus, request.Status);
             }
-
-            await _jobApplicationRepository.UpdateAsync(jobApplication);
             await _unitOfWork.SaveChangesAsync();
             await _unitOfWork.CommitAsync();
         }

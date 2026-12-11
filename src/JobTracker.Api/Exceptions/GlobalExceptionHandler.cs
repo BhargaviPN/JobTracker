@@ -13,10 +13,15 @@ public class GlobalExceptionHandler : IExceptionHandler
             await context.Response.WriteAsJsonAsync(new { error = exception.Message },cancellationToken);
             return true;
         }
-        
-
 
         if(exception is JobApplicationNotFoundException)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            await context.Response.WriteAsJsonAsync(new { error = exception.Message }, cancellationToken);
+            return true;
+        }
+
+        if(exception is InterviewNotFoundException)
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             await context.Response.WriteAsJsonAsync(new { error = exception.Message }, cancellationToken);

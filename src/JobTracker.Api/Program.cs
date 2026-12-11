@@ -26,9 +26,11 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 builder.Services.AddScoped<IStatusHistoryRepository, StatusHistoryRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<IInterviewRepository, InterviewRepository>();
 
 builder.Services.AddScoped<JobApplicationService>();
 builder.Services.AddScoped<CompanyService>();
+builder.Services.AddScoped<InterviewService>();
 var app = builder.Build();
 app.UseExceptionHandler();
 // Configure the HTTP request pipeline.
@@ -38,6 +40,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Job Application Endpoints
 app.MapPost("/jobapplications", async (CreateJobApplicationRequest request, JobApplicationService service) =>
 {
     var id = await service.CreateAsync(request);
@@ -73,6 +77,8 @@ app.MapDelete("/jobapplications/{id:int}", async (int id, JobApplicationService 
     return Results.NoContent();
 });
 
+
+// Company Endpoints
 app.MapGet("/companies", async (CompanyService service) =>
 {
     var companies = await service.GetAllAsync();
@@ -103,12 +109,48 @@ app.MapDelete("/companies/{id:int}", async (int id, CompanyService service) =>
     return Results.NoContent();
 });
 
+
+//Status History Endpoints
 app.MapGet("/jobapplications/{id:int}/statushistory", async (int id, JobApplicationService service) =>
 {
     var statusHistory = await service.GetStatusHistoryByJobIdAsync(id);
     return Results.Ok(statusHistory);
 });
 
+
+// Interview Endpoints
+app.MapPost("/interviews", async (CreateInterviewRequest request, InterviewService service) =>
+{
+    var id = await service.AddInterviewAsync(request);
+    return Results.Created($"/interviews/{id}", new { Id = id, Message = "Interview created successfully." });
+});
+
+app.MapGet("/interviews", async (InterviewService service) =>
+{
+    var interviews = await service.GetAllInterviewsAsync();
+    return Results.Ok(interviews);
+});
+
+app.MapGet("/interviews/{id:int}", async (int id, InterviewService service) =>
+{
+    var interview = await service.GetInterviewByIdAsync(id);
+    if (interview == null)
+    {
+        return Results.NotFound(new { Message = $"Interview with ID {id} not found." });
+    }
+    return Results.Ok(interview);
+});
+
+app.MapGet("/jobapplications/{id:int}/interviews", async (int id, InterviewService service) =>
+{
+    var interviews = await service.GetInterviewsByJobApplicationIdAsync(id);
+    return Results.Ok(interviews);
+});
+app.MapPut("/interviews/{id:int}", async (int id, UpdateInterviewRequest request, InterviewService service) =>
+{
+    await service.UpdateInterviewAsync(id,request);
+    return Results.NoContent();
+});
 app.Run();
 
 

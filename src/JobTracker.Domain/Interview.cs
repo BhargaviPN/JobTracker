@@ -8,6 +8,7 @@ public class Interview
     public DateTime ScheduledAt { get; set; }
     public InterviewMode Mode { get; set; }
     public string InterviewerName { get; set; } = string.Empty;
+    public InterviewStatus Status { get; set; } = InterviewStatus.Pending;
     public required JobApplication JobApplication { get; set; }
 
 
